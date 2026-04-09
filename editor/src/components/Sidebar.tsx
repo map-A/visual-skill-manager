@@ -205,7 +205,7 @@ export function Sidebar() {
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [showNewWorkflowModal, setShowNewWorkflowModal] = useState(false);
   const [editingSkill, setEditingSkill] = useState<SkillPack | undefined>();
-  const { loadPreset, workflow, loadUserWorkflow, deleteUserWorkflow, savedWorkflows, customSkills, deleteCustomSkill } = useWorkflowStore();
+  const { loadPreset, workflow, loadUserWorkflow, deleteUserWorkflow, savedWorkflows, customSkills, deleteCustomSkill, syncSkillToDisk } = useWorkflowStore();
 
   const allSkills: SkillPack[] = [
     ...PRESET_SKILLS.map((s) => ({ ...s, source: 'preset' as const })),
@@ -341,7 +341,13 @@ export function Sidebar() {
                 <>
                   <div style={sectionLabel}>自定义技能包 ({customSkills.length})</div>
                   {customSkills.map((s) => (
-                    <SkillCard key={s.name} skill={s} onDelete={() => deleteCustomSkill(s.name)} onEdit={() => { setEditingSkill(s); setShowCustomModal(true); }} />
+                    <SkillCard
+                      key={s.name}
+                      skill={s}
+                      onDelete={() => deleteCustomSkill(s.name)}
+                      onEdit={() => { setEditingSkill(s); setShowCustomModal(true); }}
+                      onSync={s.content ? () => syncSkillToDisk(s) : undefined}
+                    />
                   ))}
                   <div style={{ height: 1, background: '#e2e8f0', margin: '12px 0' }} />
                 </>
@@ -372,8 +378,21 @@ export function Sidebar() {
 }
 
 // ===== 技能包卡片 =====
-function SkillCard({ skill, onDelete, onEdit }: { skill: SkillPack; onDelete?: () => void; onEdit?: () => void }) {
+function SkillCard({ skill, onDelete, onEdit, onSync }: { skill: SkillPack; onDelete?: () => void; onEdit?: () => void; onSync?: () => void }) {
+  const [syncing, setSyncing] = useState(false);
+  const [syncDone, setSyncDone] = useState(false);
   const isCustom = skill.source === 'github' || skill.source === 'custom';
+
+  async function handleSync() {
+    if (!onSync) return;
+    setSyncing(true);
+    setSyncDone(false);
+    await onSync();
+    setSyncing(false);
+    setSyncDone(true);
+    setTimeout(() => setSyncDone(false), 2000);
+  }
+
   return (
     <div style={{ padding: '10px 12px', border: '1px solid #e2e8f0', borderRadius: 8, marginBottom: 8, background: '#fff' }}>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 4 }}>
@@ -388,6 +407,11 @@ function SkillCard({ skill, onDelete, onEdit }: { skill: SkillPack; onDelete?: (
         </div>
         {isCustom && (
           <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+            {onSync && (
+              <button onClick={handleSync} title="同步到 MCP Server 磁盘" style={iconBtnStyle}>
+                {syncing ? '⏳' : syncDone ? '✅' : '📤'}
+              </button>
+            )}
             {onEdit && (
               <button onClick={onEdit} title="编辑" style={iconBtnStyle}>✏️</button>
             )}

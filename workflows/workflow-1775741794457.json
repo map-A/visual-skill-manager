@@ -1,0 +1,191 @@
+{
+  "id": "workflow-1775741794457",
+  "name": "stock",
+  "description": "根据面试岗位，以及候选人信息，生成匹配度较高的简历，以及面试准备学习资料文档。",
+  "version": "1.0.0",
+  "category": "自定义",
+  "tags": [],
+  "globalContext": {},
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "label": "开始",
+      "position": {
+        "x": -256.73097008680367,
+        "y": -49.73283395755306
+      },
+      "config": {
+        "agent": {
+          "model": "claude-sonnet-4.6"
+        },
+        "instruction": "启动"
+      }
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "label": "完成",
+      "position": {
+        "x": 960,
+        "y": -60
+      },
+      "config": {
+        "agent": {
+          "model": "claude-sonnet-4.6"
+        },
+        "instruction": "完成"
+      }
+    },
+    {
+      "id": "node-1775743519721-28",
+      "type": "agent-node",
+      "label": "毛泽东分析",
+      "description": "分析用户需求",
+      "position": {
+        "x": 320,
+        "y": -140
+      },
+      "config": {
+        "agent": {
+          "model": "claude-sonnet-4.6",
+          "temperature": 0.2
+        },
+        "skill": {
+          "name": "mao-zedong-perspective",
+          "path": "mao-zedong-perspective"
+        },
+        "instruction": "用户会提供一个A股股票代码，请你完成股票明日走势预测分析",
+        "humanInLoop": false,
+        "mcpTools": [
+          {
+            "name": "Brave Search",
+            "server": "@modelcontextprotocol/server-brave-search",
+            "description": "调用 Brave 搜索引擎获取实时信息",
+            "enabled": true,
+            "env": {
+              "BRAVE_API_KEY": ""
+            }
+          },
+          {
+            "name": "Memory",
+            "server": "@modelcontextprotocol/server-memory",
+            "description": "跨会话持久化记忆存储",
+            "enabled": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-1775743546787-585",
+      "type": "agent-node",
+      "label": "马斯克分析",
+      "description": "自行配置指令",
+      "position": {
+        "x": 320,
+        "y": 20
+      },
+      "config": {
+        "agent": {
+          "model": "claude-sonnet-4.6",
+          "temperature": 0.2
+        },
+        "skill": {
+          "name": "elon-musk-perspective",
+          "path": "elon-musk-perspective"
+        },
+        "instruction": "用户会提供一个A股股票代码，请你完成股票明日走势预测分析",
+        "humanInLoop": false,
+        "mcpTools": [
+          {
+            "name": "Memory",
+            "server": "@modelcontextprotocol/server-memory",
+            "description": "跨会话持久化记忆存储",
+            "enabled": true
+          },
+          {
+            "name": "Brave Search",
+            "server": "@modelcontextprotocol/server-brave-search",
+            "description": "调用 Brave 搜索引擎获取实时信息",
+            "enabled": true,
+            "env": {
+              "BRAVE_API_KEY": ""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-1775743842304-217",
+      "type": "agent-node",
+      "label": "巴菲特总结",
+      "description": "自行配置指令",
+      "position": {
+        "x": 640,
+        "y": -60
+      },
+      "config": {
+        "agent": {
+          "model": "claude-sonnet-4.6",
+          "temperature": 0.2
+        },
+        "skill": {
+          "name": "buffett-perspective",
+          "path": "buffett-perspective"
+        },
+        "instruction": "总结他们的输出，对他们的判断进行评判。",
+        "humanInLoop": false
+      }
+    },
+    {
+      "id": "node-1775744573487-835",
+      "type": "agent-node",
+      "label": "自定义节点",
+      "description": "自行配置指令",
+      "position": {
+        "x": -32.36896132079265,
+        "y": -53.95767945497372
+      },
+      "config": {
+        "agent": {
+          "model": "claude-sonnet-4.6",
+          "temperature": 0.2
+        },
+        "instruction": "提示用户输入分析的股票和板块",
+        "humanInLoop": true
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-node-1775743519721-28-node-1775743842304-217",
+      "source": "node-1775743519721-28",
+      "target": "node-1775743842304-217"
+    },
+    {
+      "id": "e-node-1775743546787-585-node-1775743842304-217",
+      "source": "node-1775743546787-585",
+      "target": "node-1775743842304-217"
+    },
+    {
+      "id": "e-node-1775743842304-217-end",
+      "source": "node-1775743842304-217",
+      "target": "end"
+    },
+    {
+      "id": "e-node-1775744573487-835-node-1775743519721-28",
+      "source": "node-1775744573487-835",
+      "target": "node-1775743519721-28"
+    },
+    {
+      "id": "e-node-1775744573487-835-node-1775743546787-585",
+      "source": "node-1775744573487-835",
+      "target": "node-1775743546787-585"
+    },
+    {
+      "id": "e-start-node-1775744573487-835",
+      "source": "start",
+      "target": "node-1775744573487-835"
+    }
+  ]
+}

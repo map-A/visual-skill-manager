@@ -1,11 +1,12 @@
 // 轻量级 HTTP 状态服务，随 MCP Server 一起启动
 // 提供执行状态的 REST API 供前端可视化消费
 import { createServer, type IncomingMessage, type ServerResponse } from "http";
-import { readdir, readFile, writeFile, unlink } from "fs/promises";
+import { readdir, readFile, writeFile, unlink, mkdir } from "fs/promises";
 import { join, resolve } from "path";
 
 const EXECUTIONS_DIR = resolve(process.env.EXECUTIONS_DIR ?? join(process.cwd(), "..", "executions"));
 const WORKFLOWS_DIR = resolve(process.env.WORKFLOWS_DIR ?? join(process.cwd(), "..", "workflows"));
+const SKILLS_DIR = resolve(process.env.SKILLS_DIR ?? join(process.cwd(), "..", "skills"));
 const PORT = parseInt(process.env.STATUS_PORT ?? "3001", 10);
 
 function setCors(res: ServerResponse): void {
@@ -162,6 +163,38 @@ export function startStatusServer(): void {
         json(res, { workflows: workflows.filter(Boolean) });
       } catch {
         json(res, { workflows: [] });
+      }
+      return;
+    }
+
+    // POST /skills/:name — 将技能包内容写入磁盘（供 MCP Server 执行时读取）
+    const skillWriteMatch = url.match(/^\/skills\/([^/?]+)$/);
+    if (skillWriteMatch && (req.method === "POST" || req.method === "PUT")) {
+      const name = skillWriteMatch[1];
+      try {
+        const body = await readBody(req) as Record<string, unknown>;
+        if (typeof body.content !== "string") {
+          json(res, { error: "Missing content field" }, 400);
+          return;
+        }
+        const skillDir = join(SKILLS_DIR, name);
+        await mkdir(skillDir, { recursive: true });
+        await writeFile(join(skillDir, "SKILL.md"), body.content as string, "utf-8");
+        json(res, { ok: true, name, path: join(skillDir, "SKILL.md") });
+      } catch (e) {
+        json(res, { error: String(e) }, 500);
+      }
+      return;
+    }
+
+    // DELETE /skills/:name — 删除技能包目录中的 SKILL.md
+    if (skillWriteMatch && req.method === "DELETE") {
+      const name = skillWriteMatch![1];
+      try {
+        await unlink(join(SKILLS_DIR, name, "SKILL.md"));
+        json(res, { ok: true, name });
+      } catch {
+        json(res, { error: "Not found" }, 404);
       }
       return;
     }

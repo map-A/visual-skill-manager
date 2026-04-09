@@ -74,6 +74,9 @@ interface WorkflowStore {
   renameCurrentWorkflow: (name: string) => void;
   // 部署工作流到 MCP Server（写入磁盘，供 Copilot CLI 使用）
   deployWorkflow: () => Promise<{ ok: boolean; message: string }>;
+  // 将技能包同步到 MCP Server 磁盘（供 Copilot CLI 执行时读取）
+  syncSkillToDisk: (skill: SkillPack) => Promise<void>;
+  deleteSkillFromDisk: (name: string) => Promise<void>;
 }
 
 const DEFAULT_WORKFLOW: WorkflowDef = PRESET_WORKFLOWS[0];
@@ -255,12 +258,17 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
     const next = [...get().customSkills.filter((s) => s.name !== skill.name), skill];
     saveCustomSkills(next);
     set({ customSkills: next });
+    // 有内容则自动同步到磁盘，让 MCP Server 执行时能读取
+    if (skill.content) {
+      void get().syncSkillToDisk(skill);
+    }
   },
 
   deleteCustomSkill: (name) => {
     const next = get().customSkills.filter((s) => s.name !== name);
     saveCustomSkills(next);
     set({ customSkills: next });
+    void get().deleteSkillFromDisk(name);
   },
 
   saveCurrentWorkflow: () => {
@@ -304,6 +312,29 @@ export const useWorkflowStore = create<WorkflowStore>((set, get) => ({
       return { ok: false, message: data.error ?? '部署失败' };
     } catch (e) {
       return { ok: false, message: `无法连接 MCP Server（localhost:3001）：${String(e)}` };
+    }
+  },
+
+  syncSkillToDisk: async (skill) => {
+    if (!skill.content) return;
+    try {
+      await fetch(`http://localhost:3001/skills/${encodeURIComponent(skill.name)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: skill.content }),
+      });
+    } catch {
+      // 静默失败：MCP Server 未运行时不阻塞用户操作
+    }
+  },
+
+  deleteSkillFromDisk: async (name) => {
+    try {
+      await fetch(`http://localhost:3001/skills/${encodeURIComponent(name)}`, {
+        method: 'DELETE',
+      });
+    } catch {
+      // 静默失败
     }
   },
 }));
