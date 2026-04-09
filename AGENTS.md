@@ -32,7 +32,10 @@
     "agent": { "model": "...", "temperature": 0.1 },
     "skill": { "name": "...", "path": "..." },
     "instruction": "...",
-    "humanInLoop": true
+    "humanInLoop": true,
+    "mcpTools": [
+      { "name": "Web Search", "server": "built-in:web_search", "enabled": true }
+    ]
   }
 }
 ```
@@ -41,6 +44,48 @@
 - **`skill`**：该节点的技能包，通过 `get_node_skill` 获取详细步骤
 - **`humanInLoop: true`**：完成后**必须暂停**，向用户展示结果并等待确认再推进
 - **`humanInLoop: false`**：可自动推进到下一节点
+- **`mcpTools`**：节点所需外部工具列表（见下文）
+
+## 节点 MCP 工具配置
+
+`get_current_node` 返回的 `requiredTools` 字段列出了该节点所需的外部工具：
+
+```json
+{
+  "requiredTools": {
+    "enabled": [...],
+    "instructions": "本节点需要以下 MCP 工具..."
+  }
+}
+```
+
+**处理规则：**
+
+1. **内置工具**（`server: "built-in:*"`）：Copilot CLI 原生支持，无需额外配置，直接调用对应工具即可
+   - `built-in:web_search` → 使用内置 `web_search` 工具
+2. **外部 MCP 工具**（`server: "@modelcontextprotocol/..."` 等）：需要在 `~/.copilot/mcp-config.json` 中配置后才可用
+   - 若工具未配置但节点需要，向用户说明并提供配置指引
+3. 若工具不可用，不要静默跳过，应告知用户并尽量用等效方式替代
+
+**添加外部 MCP 工具到 Copilot CLI 的方法：**
+
+编辑 `~/.copilot/mcp-config.json`：
+```json
+{
+  "mcpServers": {
+    "brave-search": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-brave-search"],
+      "env": { "BRAVE_API_KEY": "your-key-here" }
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "your-token" }
+    }
+  }
+}
+```
 
 ## complete_node 输出格式
 
@@ -68,7 +113,7 @@ list_workflows
 → create_execution("chess-development")
 → get_current_node(executionId)
 → get_node_skill(workflowId, nodeId)  ← 每个节点都要调用！
-→ [执行节点任务]
+→ [执行节点任务，使用节点启用的工具]
 → complete_node(executionId, nodeId, output, "completed")
 → 重复直到 type="end"
 ```
@@ -82,7 +127,7 @@ list_workflows
 | `list_workflows` | 列出所有可用工作流（含用户自定义） |
 | `get_workflow(id)` | 获取完整工作流定义 |
 | `create_execution(workflowId)` | 创建新的执行实例 |
-| `get_current_node(executionId)` | 获取当前节点（含 instruction/skill） |
+| `get_current_node(executionId)` | 获取当前节点（含 instruction/skill/requiredTools） |
 | `complete_node(executionId, nodeId, output, status)` | 完成节点，推进到下一节点 |
 | `get_node_skill(workflowId, nodeId)` | 获取节点技能包 Markdown 内容 |
 | `get_execution_status(executionId)` | 获取执行实例完整状态 |
@@ -93,5 +138,7 @@ list_workflows
 - ❌ 不要跳过节点
 - ❌ 不要在 `humanInLoop: true` 节点未确认前自动推进
 - ❌ 不要忽略节点的 `instruction` 内容
+- ❌ 不要忽略节点启用的 MCP 工具（`requiredTools.enabled`）
 - ✅ 始终在执行节点前调用 `get_node_skill` 获取详细步骤
 - ✅ 将上一节点的 `output` 作为下一节点的输入上下文
+- ✅ 遇到需要网络搜索时，优先使用内置 `web_search` 工具

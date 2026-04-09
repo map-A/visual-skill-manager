@@ -12,6 +12,44 @@ import {
   loadExecution,
   resetExecution,
 } from "./engine/WorkflowEngine.js";
+import type { McpToolConfig, NodeConfig } from "./types.js";
+
+// ── 辅助：构建当前节点所需外部工具描述 ──────────────────────
+function buildRequiredTools(tools: McpToolConfig[]): {
+  enabled: McpToolConfig[];
+  instructions: string;
+} {
+  const enabled = tools.filter((t) => t.enabled);
+  if (enabled.length === 0) {
+    return { enabled: [], instructions: "本节点无需额外 MCP 工具。" };
+  }
+  const lines = enabled.map((t) => {
+    const envHint = t.env
+      ? Object.entries(t.env)
+          .map(([k]) => `${k}=<your-value>`)
+          .join(", ")
+      : "";
+    return `  - ${t.name}（${t.server}）：${t.description}${envHint ? `  [需要环境变量: ${envHint}]` : ""}`;
+  });
+  return {
+    enabled,
+    instructions: `本节点需要以下 MCP 工具，请确认它们已在 ~/.copilot/mcp-config.json 中配置并可用：\n${lines.join("\n")}\n如工具未配置，请先完成配置后再执行，或在执行过程中直接调用已有的等效工具（如内置 web_search）。`,
+  };
+}
+
+// ── 辅助：构建节点执行指令文本 ──────────────────────────────
+function buildInstructions(label: string, config: NodeConfig): string {
+  const toolsNote =
+    (config.mcpTools ?? []).filter((t) => t.enabled).length > 0
+      ? `\n6. 本节点启用了外部工具（见 requiredTools），执行时优先使用这些工具完成任务`
+      : "";
+  return `请严格按以下步骤执行节点 "${label}"：
+1. 仔细阅读 config.instruction 中的指令
+2. 如果 config.skill 不为空，先调用 get_node_skill 获取技能包
+3. 按指令完成任务，产出符合 config.outputSchema 的结果
+4. 如果 config.humanInLoop 为 true，展示结果并等待用户确认
+5. 调用 complete_node 传入结构化输出和状态（success/failure/retry）${toolsNote}`.trim();
+}
 
 const server = new McpServer({
   name: "workflow-engine",
@@ -152,14 +190,8 @@ server.tool(
                 availableInputs,
                 recentMessages: ctx.messages.slice(-3),
               },
-              instructions: `
-请严格按以下步骤执行节点 "${node.label}"：
-1. 仔细阅读 config.instruction 中的指令
-2. 如果 config.skill 不为空，先调用 get_node_skill 获取技能包
-3. 按指令完成任务，产出符合 config.outputSchema 的结果
-4. 如果 config.humanInLoop 为 true，展示结果并等待用户确认
-5. 调用 complete_node 传入结构化输出和状态（success/failure/retry）
-              `.trim(),
+              requiredTools: buildRequiredTools(node.config.mcpTools ?? []),
+              instructions: buildInstructions(node.label, node.config),
             },
             null,
             2

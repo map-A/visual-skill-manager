@@ -55,7 +55,7 @@
           "name": "mao-zedong-perspective",
           "path": "mao-zedong-perspective"
         },
-        "instruction": "用户会提供一个A股股票代码，请你完成股票明日走势预测分析",
+        "instruction": "用户会提供一个A股股票代码，请你完成股票明日走势预测分析，结合现有星系讲出分析理由",
         "humanInLoop": false,
         "mcpTools": [
           {
@@ -94,7 +94,7 @@
           "name": "elon-musk-perspective",
           "path": "elon-musk-perspective"
         },
-        "instruction": "用户会提供一个A股股票代码，请你完成股票明日走势预测分析",
+        "instruction": "用户会提供一个A股股票代码，请你完成股票明日走势预测分析，结合现有星系讲出分析理由",
         "humanInLoop": false,
         "mcpTools": [
           {

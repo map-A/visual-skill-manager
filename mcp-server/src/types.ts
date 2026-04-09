@@ -35,6 +35,15 @@ export interface ExitConditions {
   failure?: string;
 }
 
+export interface McpToolConfig {
+  name: string;
+  server: string;
+  description: string;
+  enabled: boolean;
+  args?: string[];
+  env?: Record<string, string>;
+}
+
 export interface NodeConfig {
   agent: AgentConfig;
   skill?: SkillRef;
@@ -44,6 +53,7 @@ export interface NodeConfig {
   humanInLoop?: boolean;
   exitConditions?: ExitConditions;
   timeoutMs?: number;
+  mcpTools?: McpToolConfig[];
 }
 
 export interface NodeDef {
