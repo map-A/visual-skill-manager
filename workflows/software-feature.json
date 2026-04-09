@@ -1,0 +1,171 @@
+{
+  "id": "software-feature",
+  "name": "软件功能开发流程",
+  "description": "通用软件功能开发工作流，适用于大多数新功能开发场景",
+  "version": "1.0.0",
+  "category": "软件开发",
+  "tags": ["开发", "功能", "通用"],
+  "globalContext": {
+    "language": "TypeScript",
+    "testFramework": "Jest"
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "label": "开始",
+      "position": { "x": 100, "y": 300 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6" },
+        "instruction": "工作流开始"
+      }
+    },
+    {
+      "id": "node-requirements",
+      "type": "agent-node",
+      "label": "需求分析",
+      "description": "分析用户需求，输出结构化功能规格",
+      "position": { "x": 280, "y": 300 },
+      "config": {
+        "agent": { "model": "claude-opus-4.5", "temperature": 0.3 },
+        "skill": { "name": "requirements-analysis", "path": "requirements-analysis" },
+        "instruction": "你是一名资深需求分析师。请仔细分析用户提供的功能需求，识别核心功能、数据实体和用户流程，输出结构化的需求规格文档。",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "userRequest": { "type": "string", "description": "用户原始需求描述" }
+          },
+          "required": ["userRequest"]
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "requirements": { "type": "array" },
+            "entities": { "type": "array" },
+            "approved": { "type": "boolean" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "node-architecture",
+      "type": "agent-node",
+      "label": "架构设计",
+      "description": "基于需求设计软件架构和技术方案",
+      "position": { "x": 520, "y": 300 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.2 },
+        "skill": { "name": "architecture-design", "path": "architecture-design" },
+        "instruction": "你是一名资深软件架构师。基于需求规格，设计清晰的模块架构、技术选型和数据模型。优先使用 TypeScript，遵循单一职责原则。",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "requirements": { "type": "array" },
+            "entities": { "type": "array" }
+          }
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "techStack": { "type": "object" },
+            "modules": { "type": "array" },
+            "directoryStructure": { "type": "string" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "node-implementation",
+      "type": "agent-node",
+      "label": "代码实现",
+      "description": "按照架构设计实现功能代码",
+      "position": { "x": 760, "y": 300 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.1 },
+        "skill": { "name": "code-implementation", "path": "code-implementation" },
+        "instruction": "你是一名高级软件工程师。按照架构设计，实现所有功能模块。使用 TypeScript，禁止 any 类型，注释使用中文，标识符使用英文。",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "techStack": { "type": "object" },
+            "modules": { "type": "array" },
+            "directoryStructure": { "type": "string" }
+          }
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "implementedFiles": { "type": "array" },
+            "summary": { "type": "string" }
+          }
+        },
+        "humanInLoop": false
+      }
+    },
+    {
+      "id": "node-testing",
+      "type": "agent-node",
+      "label": "质量测试",
+      "description": "编写并运行测试，验证功能正确性",
+      "position": { "x": 1000, "y": 300 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.1 },
+        "skill": { "name": "qa-testing", "path": "qa-testing" },
+        "instruction": "你是一名 QA 工程师。为已实现的代码编写全面的单元测试，覆盖正常路径、边界值和错误场景。运行测试并报告结果。",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "testsPassed": { "type": "boolean" },
+            "coverage": { "type": "string" },
+            "bugs": { "type": "array" }
+          }
+        },
+        "humanInLoop": true,
+        "exitConditions": {
+          "success": "output.testsPassed === true",
+          "retry": "output.testsPassed === false"
+        }
+      }
+    },
+    {
+      "id": "node-delivery",
+      "type": "agent-node",
+      "label": "交付",
+      "description": "整理文档，完成项目交付",
+      "position": { "x": 1240, "y": 300 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6" },
+        "skill": { "name": "delivery", "path": "delivery" },
+        "instruction": "你是一名技术文档工程师。整理项目成果，生成 README.md，确认构建和测试通过，完成项目交付。",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "deliverables": { "type": "array" },
+            "summary": { "type": "string" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "label": "完成",
+      "position": { "x": 1480, "y": 300 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6" },
+        "instruction": "工作流完成"
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "start", "target": "node-requirements" },
+    { "id": "e2", "source": "node-requirements", "target": "node-architecture" },
+    { "id": "e3", "source": "node-architecture", "target": "node-implementation" },
+    { "id": "e4", "source": "node-implementation", "target": "node-testing" },
+    { "id": "e5", "source": "node-testing", "target": "node-delivery" },
+    { "id": "e6", "source": "node-delivery", "target": "end" }
+  ]
+}

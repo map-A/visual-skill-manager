@@ -1,0 +1,92 @@
+{
+  "id": "code-refactor",
+  "name": "代码重构流程",
+  "description": "安全、系统化的代码重构工作流，保证行为不变",
+  "version": "1.0.0",
+  "category": "工程质量",
+  "tags": ["重构", "优化", "代码质量"],
+  "globalContext": {},
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "label": "开始",
+      "position": { "x": 100, "y": 250 },
+      "config": { "agent": { "model": "claude-sonnet-4.6" }, "instruction": "开始" }
+    },
+    {
+      "id": "node-analyze",
+      "type": "agent-node",
+      "label": "代码分析",
+      "description": "分析现有代码质量问题，确定重构范围",
+      "position": { "x": 300, "y": 250 },
+      "config": {
+        "agent": { "model": "claude-opus-4.5", "temperature": 0.2 },
+        "instruction": "分析目标代码的质量问题：重复代码、复杂度、命名规范、职责分离等。输出：问题清单、重构优先级、预期收益、风险评估。",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "issues": { "type": "array" },
+            "scope": { "type": "string" },
+            "risks": { "type": "array" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "node-refactor",
+      "type": "agent-node",
+      "label": "执行重构",
+      "description": "按计划重构，每次小步提交",
+      "position": { "x": 560, "y": 250 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.1 },
+        "skill": { "name": "code-implementation", "path": "code-implementation" },
+        "instruction": "按照重构计划执行代码改进。原则：小步前进（每次只改一件事）、保持功能不变、及时运行测试。重构类型包括：提取函数、消除重复、改善命名、简化逻辑。",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "modifiedFiles": { "type": "array" },
+            "changes": { "type": "array" }
+          }
+        },
+        "humanInLoop": false
+      }
+    },
+    {
+      "id": "node-review",
+      "type": "agent-node",
+      "label": "代码审查",
+      "description": "审查重构质量，验证行为不变",
+      "position": { "x": 820, "y": 250 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.2 },
+        "skill": { "name": "code-review", "path": "code-review" },
+        "instruction": "审查重构结果：1. 行为是否与重构前完全一致 2. 代码质量是否确实提升 3. 有无引入新的问题 4. 运行测试确认通过",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "approved": { "type": "boolean" },
+            "comments": { "type": "array" },
+            "testsPassed": { "type": "boolean" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "label": "完成",
+      "position": { "x": 1080, "y": 250 },
+      "config": { "agent": { "model": "claude-sonnet-4.6" }, "instruction": "完成" }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "start", "target": "node-analyze" },
+    { "id": "e2", "source": "node-analyze", "target": "node-refactor" },
+    { "id": "e3", "source": "node-refactor", "target": "node-review" },
+    { "id": "e4", "source": "node-review", "target": "end" }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "id": "chess-development",
+  "name": "中国象棋开发流程",
+  "description": "专为开发中国象棋游戏设计的完整工作流，包含需求分析、架构设计、棋盘UI、走棋规则、AI对手、集成测试和交付",
+  "version": "1.0.0",
+  "category": "游戏开发",
+  "tags": ["象棋", "游戏", "前端", "AI"],
+  "globalContext": {
+    "projectName": "Chinese Chess",
+    "targetPlatform": "Web Browser",
+    "language": "TypeScript",
+    "uiFramework": "React",
+    "testFramework": "Vitest"
+  },
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "label": "开始",
+      "position": { "x": 60, "y": 350 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6" },
+        "instruction": "中国象棋开发工作流启动"
+      }
+    },
+    {
+      "id": "node-requirements",
+      "type": "agent-node",
+      "label": "需求分析",
+      "description": "分析中国象棋的完整功能需求",
+      "position": { "x": 250, "y": 350 },
+      "config": {
+        "agent": { "model": "claude-opus-4.5", "temperature": 0.3 },
+        "skill": { "name": "requirements-analysis", "path": "requirements-analysis" },
+        "instruction": "你是一名资深需求分析师，正在为中国象棋 Web 游戏进行需求分析。\n\n请分析以下核心功能：\n1. 棋盘渲染：9x10 路棋盘，楚河汉界\n2. 棋子类型：将/帅、士/仕、象/相、马、车、炮、兵/卒（共32枚）\n3. 走棋规则：每种棋子的移动规则（含别马腿、塞象眼等特殊规则）\n4. 游戏规则：将军、绝杀、困毙、胜负判定\n5. 交互功能：点击选子、高亮合法移动、悔棋\n6. AI对手：Minimax+Alpha-Beta 剪枝算法\n7. 游戏状态：开始、暂停、重置\n\n输出结构化需求列表（含优先级）、数据实体清单、用户故事",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "userRequest": {
+              "type": "string",
+              "description": "用户需求描述",
+              "default": "开发一个完整的中国象棋 Web 游戏，支持双人对战和人机对战"
+            }
+          }
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "requirements": { "type": "array" },
+            "entities": { "type": "array" },
+            "approved": { "type": "boolean" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "node-architecture",
+      "type": "agent-node",
+      "label": "架构设计",
+      "description": "设计象棋游戏的整体技术架构",
+      "position": { "x": 490, "y": 350 },
+      "config": {
+        "agent": { "model": "claude-opus-4.5", "temperature": 0.2 },
+        "skill": { "name": "architecture-design", "path": "architecture-design" },
+        "instruction": "你是一名资深前端架构师，为中国象棋 Web 游戏设计技术架构。\n\n技术栈：React + TypeScript + Vite + Vitest\n\n需要设计：\n1. 目录结构：src/game/(纯游戏逻辑), src/components/(React组件), src/store/(Zustand), src/ai/(AI引擎), src/types/\n2. 核心数据结构：Position, PieceType, PieceSide, Piece, BoardState, Move, GameStatus\n3. 模块职责：GameEngine(走棋规则/验证/胜负), AIEngine(Minimax+AlphaBeta 3层), BoardComponent(SVG棋盘), GameStore(全局状态)\n4. 坐标系统：[0-8]列 [0-9]行，红方在下（行5-9）\n\n输出完整架构设计文档",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "techStack": { "type": "object" },
+            "modules": { "type": "array" },
+            "directoryStructure": { "type": "string" },
+            "dataStructures": { "type": "object" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "node-board-ui",
+      "type": "agent-node",
+      "label": "棋盘UI实现",
+      "description": "实现棋盘渲染、棋子显示和基础交互",
+      "position": { "x": 730, "y": 200 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.1 },
+        "skill": { "name": "code-implementation", "path": "code-implementation" },
+        "instruction": "实现中国象棋棋盘 UI 组件。\n\n任务：\n1. 初始化 Vite+React+TypeScript 项目（运行 npm create vite）\n2. 安装依赖：zustand vitest @testing-library/react\n3. 实现 src/types/chess.ts — 所有类型定义\n4. 实现 src/components/Board.tsx — SVG 棋盘（楚河汉界、坐标）\n5. 实现 src/components/Piece.tsx — 棋子渲染（圆形+汉字）\n6. 实现初始棋盘布局（32枚棋子的初始位置）\n7. 验证棋盘能正确渲染所有棋子\n\n代码标准：TypeScript 严格模式，禁止 any，中文注释",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "implementedFiles": { "type": "array" },
+            "projectPath": { "type": "string" },
+            "summary": { "type": "string" }
+          }
+        },
+        "humanInLoop": false
+      }
+    },
+    {
+      "id": "node-move-rules",
+      "type": "agent-node",
+      "label": "走棋规则实现",
+      "description": "实现所有棋子的合法移动规则和游戏规则",
+      "position": { "x": 730, "y": 450 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.1 },
+        "skill": { "name": "code-implementation", "path": "code-implementation" },
+        "instruction": "实现中国象棋走棋规则引擎。\n\n需实现 src/game/GameEngine.ts：\n1. getValidMoves(piece, board): Position[] — 每种棋子的合法移动\n   - 将/帅：九宫格内一步，不可面对面\n   - 士/仕：九宫格斜线一步\n   - 象/相：田字走法，不可过河，塞象眼无效\n   - 马：日字走法，别马腿无效\n   - 车：直线任意距离，不可穿越棋子\n   - 炮：直线移动，吃子需跳过且仅跳过一子\n   - 兵/卒：未过河只能向前一步，过河可左右前进\n2. isInCheck(side, board): boolean — 将军检测\n3. isCheckmate(side, board): boolean — 绝杀检测\n4. isStalemate(side, board): boolean — 困毙检测\n5. applyMove(move, board): BoardState — 执行走棋\n\n实现 src/game/Rules.ts 辅助函数",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "implementedFiles": { "type": "array" },
+            "summary": { "type": "string" }
+          }
+        },
+        "humanInLoop": false
+      }
+    },
+    {
+      "id": "node-ai",
+      "type": "agent-node",
+      "label": "AI对手实现",
+      "description": "实现 Minimax + Alpha-Beta 剪枝 AI",
+      "position": { "x": 970, "y": 350 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.1 },
+        "skill": { "name": "code-implementation", "path": "code-implementation" },
+        "instruction": "实现中国象棋 AI 引擎。\n\n实现 src/ai/AIEngine.ts：\n1. evaluate(board): number — 局面评估函数\n   - 子力价值：车=900, 马=400, 炮=450, 象=200, 士=200, 兵=100, 将=10000\n   - 位置价值表（每种棋子在不同位置的加成）\n   - 将军/被将军的加减分\n2. minimax(board, depth, alpha, beta, isMaximizing): number\n   - Alpha-Beta 剪枝优化\n   - 搜索深度：3层（普通模式），5层（困难模式）\n3. getBestMove(board, side, depth?): Move — 返回最佳移动\n4. 将 AI 集成到游戏状态管理中\n\n实现 src/store/gameStore.ts — Zustand 状态，包含 makeAIMove() 动作",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "implementedFiles": { "type": "array" },
+            "summary": { "type": "string" }
+          }
+        },
+        "humanInLoop": false
+      }
+    },
+    {
+      "id": "node-testing",
+      "type": "agent-node",
+      "label": "集成测试",
+      "description": "编写并运行完整测试套件",
+      "position": { "x": 1200, "y": 350 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.1 },
+        "skill": { "name": "qa-testing", "path": "qa-testing" },
+        "instruction": "为中国象棋游戏编写并运行完整测试套件。\n\n测试范围：\n1. src/game/__tests__/GameEngine.test.ts\n   - 测试每种棋子的合法移动（至少5个测试用例/棋子）\n   - 测试将军检测\n   - 测试绝杀/困毙\n   - 测试特殊规则（别马腿、塞象眼、炮的吃法）\n2. src/ai/__tests__/AIEngine.test.ts\n   - 测试局面评估函数\n   - 测试 AI 能发现将军着法\n3. 运行 npm run test 并报告结果\n\n覆盖率目标：核心游戏逻辑 >= 80%",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "testsPassed": { "type": "boolean" },
+            "coverage": { "type": "string" },
+            "bugs": { "type": "array" },
+            "summary": { "type": "string" }
+          }
+        },
+        "humanInLoop": true,
+        "exitConditions": {
+          "success": "output.testsPassed === true",
+          "retry": "output.testsPassed === false"
+        }
+      }
+    },
+    {
+      "id": "node-delivery",
+      "type": "agent-node",
+      "label": "交付",
+      "description": "整理文档、构建产物，完成交付",
+      "position": { "x": 1440, "y": 350 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6" },
+        "skill": { "name": "delivery", "path": "delivery" },
+        "instruction": "完成中国象棋项目交付。\n\n交付清单：\n1. 生成 README.md（项目介绍、功能列表、运行说明、技术架构图）\n2. 运行 npm run build 确认构建成功\n3. 运行 npm run test 确认所有测试通过\n4. 列出所有已实现功能\n5. 注明已知限制和后续可改进的方向\n6. 提供开发总结报告\n\n确保用户可以运行 npm run dev 立即看到可交互的象棋游戏",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "deliverables": { "type": "array" },
+            "readmePath": { "type": "string" },
+            "buildSuccess": { "type": "boolean" },
+            "summary": { "type": "string" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "label": "完成",
+      "position": { "x": 1680, "y": 350 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6" },
+        "instruction": "中国象棋开发完成，交付成品"
+      }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "start", "target": "node-requirements" },
+    { "id": "e2", "source": "node-requirements", "target": "node-architecture" },
+    { "id": "e3", "source": "node-architecture", "target": "node-board-ui" },
+    { "id": "e4", "source": "node-architecture", "target": "node-move-rules" },
+    { "id": "e5", "source": "node-board-ui", "target": "node-ai" },
+    { "id": "e6", "source": "node-move-rules", "target": "node-ai" },
+    { "id": "e7", "source": "node-ai", "target": "node-testing" },
+    { "id": "e8", "source": "node-testing", "target": "node-delivery" },
+    { "id": "e9", "source": "node-delivery", "target": "end" }
+  ]
+}

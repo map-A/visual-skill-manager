@@ -1,0 +1,98 @@
+{
+  "id": "bug-fix",
+  "name": "Bug 修复流程",
+  "description": "系统化的 Bug 排查、修复和验证工作流",
+  "version": "1.0.0",
+  "category": "质量保证",
+  "tags": ["bug", "修复", "调试"],
+  "globalContext": {},
+  "nodes": [
+    {
+      "id": "start",
+      "type": "start",
+      "label": "开始",
+      "position": { "x": 100, "y": 250 },
+      "config": { "agent": { "model": "claude-sonnet-4.6" }, "instruction": "开始" }
+    },
+    {
+      "id": "node-diagnose",
+      "type": "agent-node",
+      "label": "问题诊断",
+      "description": "分析 Bug 报告，定位根本原因",
+      "position": { "x": 300, "y": 250 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.2 },
+        "instruction": "你是一名资深调试专家。仔细分析 Bug 报告，通过阅读代码、错误日志找到根本原因。不要在找到根因之前就开始修复。输出：根因分析、影响范围、修复方案。",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "bugReport": { "type": "string", "description": "Bug 描述" },
+            "errorLogs": { "type": "string", "description": "错误日志（可选）" }
+          }
+        },
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "rootCause": { "type": "string" },
+            "affectedFiles": { "type": "array" },
+            "fixPlan": { "type": "string" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "node-fix",
+      "type": "agent-node",
+      "label": "代码修复",
+      "description": "实施修复，确保不引入新问题",
+      "position": { "x": 560, "y": 250 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.1 },
+        "instruction": "基于根因分析，精准修复 Bug。修改范围最小化，确保不破坏其他功能。写明修复了什么、为什么这样修复。",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "modifiedFiles": { "type": "array" },
+            "summary": { "type": "string" }
+          }
+        },
+        "humanInLoop": false
+      }
+    },
+    {
+      "id": "node-verify",
+      "type": "agent-node",
+      "label": "验证测试",
+      "description": "验证修复有效，编写回归测试",
+      "position": { "x": 820, "y": 250 },
+      "config": {
+        "agent": { "model": "claude-sonnet-4.6", "temperature": 0.1 },
+        "skill": { "name": "qa-testing", "path": "qa-testing" },
+        "instruction": "验证 Bug 修复是否有效：1. 运行现有测试确保没有回归 2. 为这个 Bug 编写专门的回归测试 3. 确认修复结果",
+        "outputSchema": {
+          "type": "object",
+          "properties": {
+            "bugFixed": { "type": "boolean" },
+            "regressionTestAdded": { "type": "boolean" },
+            "allTestsPassed": { "type": "boolean" }
+          }
+        },
+        "humanInLoop": true
+      }
+    },
+    {
+      "id": "end",
+      "type": "end",
+      "label": "完成",
+      "position": { "x": 1080, "y": 250 },
+      "config": { "agent": { "model": "claude-sonnet-4.6" }, "instruction": "完成" }
+    }
+  ],
+  "edges": [
+    { "id": "e1", "source": "start", "target": "node-diagnose" },
+    { "id": "e2", "source": "node-diagnose", "target": "node-fix" },
+    { "id": "e3", "source": "node-fix", "target": "node-verify" },
+    { "id": "e4", "source": "node-verify", "target": "end" }
+  ]
+}
