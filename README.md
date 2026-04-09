@@ -13,35 +13,6 @@
 
 ## 项目结构
 
-```
-copilot-plugin/
-├── editor/                    # React + Vite 可视化编辑器
-│   └── src/
-│       ├── components/        # Toolbar, Sidebar, WorkflowCanvas, ConfigPanel, NodeTypes
-│       ├── data/              # 预设工作流和技能包数据
-│       ├── store/             # Zustand 状态管理
-│       └── types/             # TypeScript 类型定义
-├── mcp-server/                # MCP Workflow Server (Node.js/TypeScript)
-│   └── src/
-│       ├── index.ts           # MCP Server 入口（8 个工具）
-│       ├── engine/            # 工作流引擎（状态机）
-│       └── types.ts           # 共享类型
-├── workflows/                 # 工作流 JSON 文件
-│   ├── chess-development.json
-│   ├── software-feature.json
-│   ├── bug-fix.json
-│   └── code-refactor.json
-├── skills/                    # 技能包 SKILL.md
-│   ├── requirements-analysis/
-│   ├── architecture-design/
-│   ├── code-implementation/
-│   ├── qa-testing/
-│   ├── code-review/
-│   └── delivery/
-├── executions/                # 运行时执行状态（自动生成）
-├── AGENTS.md                  # Copilot CLI / Claude Code 执行指令
-└── README.md
-```
 
 ## 快速开始
 

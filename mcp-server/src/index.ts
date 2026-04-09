@@ -48,7 +48,10 @@ function buildInstructions(label: string, config: NodeConfig): string {
 2. 如果 config.skill 不为空，先调用 get_node_skill 获取技能包
 3. 按指令完成任务，产出符合 config.outputSchema 的结果
 4. 如果 config.humanInLoop 为 true，展示结果并等待用户确认
-5. 调用 complete_node 传入结构化输出和状态（success/failure/retry）${toolsNote}`.trim();
+5. 调用 complete_node 传入结构化输出和状态（success/failure/retry）
+   - complete_node 的返回值中包含 nextNode 和 message，请务必读取
+   - 如果 message 包含"并行队列"，说明还有更多节点需要执行
+6. complete_node 完成后，继续调用 get_current_node 直到 executionStatus 为 "completed"${toolsNote}`.trim();
 }
 
 const server = new McpServer({
@@ -198,6 +201,7 @@ server.tool(
                 workflowId: ctx.workflowId,
                 status: ctx.status,
                 completedNodes: ctx.completedNodes,
+                pendingParallelNodes: ctx.pendingParallelNodes ?? [],
                 totalNodes: workflow.nodes.filter((n) => n.type !== "start" && n.type !== "end").length,
                 availableInputs,
                 recentMessages: ctx.messages,

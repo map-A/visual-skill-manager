@@ -629,8 +629,8 @@ function WorkflowProgressView({ detail, workflowNodes }: { detail: ExecutionDeta
                       wordBreak: 'break-word',
                     }}
                   >
-                    {JSON.stringify(out.output, null, 2).slice(0, 300)}
-                    {JSON.stringify(out.output).length > 300 ? '\n…（已截断）' : ''}
+                    {JSON.stringify(out.output, null, 2).slice(0, 3000)}
+                    {JSON.stringify(out.output).length > 3000 ? '\n…（已截断）' : ''}
                   </pre>
                 </div>
               );

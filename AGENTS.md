@@ -46,6 +46,27 @@
 - **`humanInLoop: false`**：可自动推进到下一节点
 - **`mcpTools`**：节点所需外部工具列表（见下文）
 
+## 并行节点执行（重要！）
+
+当工作流有多条并行分支时（一个节点扇出到多个节点），引擎会自动管理执行顺序。
+
+**执行规则：**
+- `complete_node` 返回值中的 `message` 若包含"并行队列"，说明当前仍有节点待执行
+- `complete_node` 返回值中的 `nextNode` 指明下一个要执行的节点
+- **每次 `complete_node` 后，必须继续调用 `get_current_node` 直到 `executionStatus === "completed"`**
+- 不要假设执行顺序，永远以 `complete_node` 的返回值为准
+
+**错误示范（不要这样做）：**
+```
+complete_node(A) → nextNode=B → complete_node(B) → nextNode=D → complete_node(D) → DONE
+                                   ^ 跳过了并行节点 C！
+```
+
+**正确做法：**
+```
+complete_node(A) → nextNode=B, pending=[C] → complete_node(B) → nextNode=C → complete_node(C) → nextNode=D → DONE
+```
+
 ## 节点 MCP 工具配置
 
 `get_current_node` 返回的 `requiredTools` 字段列出了该节点所需的外部工具：
