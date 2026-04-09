@@ -160,13 +160,25 @@ server.tool(
       };
     }
 
-    // 提取该节点需要的输入数据（从上游节点输出中提取）
-    const availableInputs: Record<string, unknown> = { ...ctx.globalContext };
-    for (const [nId, record] of Object.entries(ctx.nodeOutputs)) {
-      if (record.status === "done") {
-        Object.assign(availableInputs, record.output);
+    // 提取该节点需要的输入数据，按节点标签分组（避免 flat-merge 丢失来源信息）
+    const predecessorIds = workflow.edges
+      .filter((e) => e.target === node.id)
+      .map((e) => e.source);
+
+    const predecessorOutputs: Record<string, unknown> = {};
+    for (const predId of predecessorIds) {
+      const record = ctx.nodeOutputs[predId];
+      if (record?.status === "done") {
+        const label = workflow.nodes.find((n) => n.id === predId)?.label ?? predId;
+        predecessorOutputs[label] = record.output;
       }
     }
+
+    // 全局上下文（含用户输入）合并到 availableInputs 保持向后兼容
+    const availableInputs: Record<string, unknown> = {
+      ...ctx.globalContext,
+      predecessorOutputs,
+    };
 
     return {
       content: [
@@ -188,7 +200,7 @@ server.tool(
                 completedNodes: ctx.completedNodes,
                 totalNodes: workflow.nodes.filter((n) => n.type !== "start" && n.type !== "end").length,
                 availableInputs,
-                recentMessages: ctx.messages.slice(-3),
+                recentMessages: ctx.messages,
               },
               requiredTools: buildRequiredTools(node.config.mcpTools ?? []),
               instructions: buildInstructions(node.label, node.config),

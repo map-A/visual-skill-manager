@@ -72,6 +72,42 @@
             "server": "@modelcontextprotocol/server-memory",
             "description": "跨会话持久化记忆存储",
             "enabled": true
+          },
+          {
+            "name": "Web Search (Copilot CLI built-in)",
+            "server": "built-in:web_search",
+            "description": "GitHub Copilot CLI 内置网络搜索，无需额外配置，执行时直接调用 web_search 工具",
+            "enabled": true
+          },
+          {
+            "name": "GitHub",
+            "server": "@modelcontextprotocol/server-github",
+            "description": "读写 GitHub 仓库、Issues、PR、文件内容",
+            "enabled": true,
+            "env": {
+              "GITHUB_PERSONAL_ACCESS_TOKEN": ""
+            }
+          },
+          {
+            "name": "Filesystem",
+            "server": "@modelcontextprotocol/server-filesystem",
+            "description": "读写本地文件系统（需配置允许路径）",
+            "enabled": true,
+            "args": [
+              "/Users"
+            ]
+          },
+          {
+            "name": "Fetch / HTTP",
+            "server": "@modelcontextprotocol/server-fetch",
+            "description": "抓取任意 URL 内容，适合读取文档、API 响应",
+            "enabled": true
+          },
+          {
+            "name": "Sequential Thinking",
+            "server": "@modelcontextprotocol/server-sequential-thinking",
+            "description": "结构化分步推理，适合复杂问题分解",
+            "enabled": true
           }
         ]
       }
@@ -98,19 +134,34 @@
         "humanInLoop": false,
         "mcpTools": [
           {
-            "name": "Memory",
-            "server": "@modelcontextprotocol/server-memory",
-            "description": "跨会话持久化记忆存储",
+            "name": "Web Search (Copilot CLI built-in)",
+            "server": "built-in:web_search",
+            "description": "GitHub Copilot CLI 内置网络搜索，无需额外配置，执行时直接调用 web_search 工具",
             "enabled": true
           },
           {
-            "name": "Brave Search",
-            "server": "@modelcontextprotocol/server-brave-search",
-            "description": "调用 Brave 搜索引擎获取实时信息",
+            "name": "GitHub",
+            "server": "@modelcontextprotocol/server-github",
+            "description": "读写 GitHub 仓库、Issues、PR、文件内容",
             "enabled": true,
             "env": {
-              "BRAVE_API_KEY": ""
+              "GITHUB_PERSONAL_ACCESS_TOKEN": ""
             }
+          },
+          {
+            "name": "Fetch / HTTP",
+            "server": "@modelcontextprotocol/server-fetch",
+            "description": "抓取任意 URL 内容，适合读取文档、API 响应",
+            "enabled": true
+          },
+          {
+            "name": "Filesystem",
+            "server": "@modelcontextprotocol/server-filesystem",
+            "description": "读写本地文件系统（需配置允许路径）",
+            "enabled": true,
+            "args": [
+              "/Users"
+            ]
           }
         ]
       }

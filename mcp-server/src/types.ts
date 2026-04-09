@@ -119,5 +119,7 @@ export interface ExecutionContext {
   currentNodeId: string | null;
   completedNodes: string[];
   failedNodes: string[];
+  /** 并行分支中等待执行的节点队列 */
+  pendingParallelNodes: string[];
   messages: ContextMessage[];
 }

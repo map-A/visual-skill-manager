@@ -84,6 +84,7 @@ export async function createExecution(workflowId: string, userInput?: Record<str
     currentNodeId: startNode.id,
     completedNodes: [],
     failedNodes: [],
+    pendingParallelNodes: [],
     messages: [
       {
         from: "system",
@@ -103,33 +104,50 @@ export function getCurrentNode(workflow: WorkflowDef, ctx: ExecutionContext): No
   return workflow.nodes.find((n) => n.id === ctx.currentNodeId) ?? null;
 }
 
-// 根据边条件和当前输出，找到下一个节点
-function resolveNextNode(
+// 找到节点的所有直接前驱
+function getNodePredecessors(workflow: WorkflowDef, nodeId: string): string[] {
+  return workflow.edges.filter((e) => e.target === nodeId).map((e) => e.source);
+}
+
+// 判断节点是否满足执行条件（所有前驱已完成）
+function isNodeReady(workflow: WorkflowDef, ctx: ExecutionContext, nodeId: string): boolean {
+  const preds = getNodePredecessors(workflow, nodeId);
+  const doneSet = new Set(ctx.completedNodes);
+  return preds.every((predId) => {
+    const predNode = workflow.nodes.find((n) => n.id === predId);
+    // start 节点视为始终就绪（即使未在 completedNodes 中）
+    return doneSet.has(predId) || predNode?.type === "start";
+  });
+}
+
+// 根据边条件找出所有满足条件的下游节点（支持多出边 fan-out）
+function resolveNextNodes(
   workflow: WorkflowDef,
   currentNodeId: string,
   ctx: ExecutionContext,
   completionStatus: CompletionStatus
-): string | null {
+): string[] {
   const outEdges = workflow.edges.filter((e) => e.source === currentNodeId);
+  if (outEdges.length === 0) return [];
 
-  if (outEdges.length === 0) return null;
-
-  // 找到满足条件的边
+  const targets: string[] = [];
   for (const edge of outEdges) {
     if (!edge.condition?.expression) {
-      return edge.target;
-    }
-    try {
-      const nodeOutput = ctx.nodeOutputs[currentNodeId]?.output ?? {};
-      const fn = new Function("output", "status", "context", `return ${edge.condition.expression}`);
-      const result = fn(nodeOutput, completionStatus, ctx.globalContext) as boolean;
-      if (result) return edge.target;
-    } catch {
-      return edge.target;
+      targets.push(edge.target);
+    } else {
+      try {
+        const nodeOutput = ctx.nodeOutputs[currentNodeId]?.output ?? {};
+        const fn = new Function("output", "status", "context", `return ${edge.condition.expression}`);
+        if (fn(nodeOutput, completionStatus, ctx.globalContext) as boolean) {
+          targets.push(edge.target);
+        }
+      } catch {
+        targets.push(edge.target);
+      }
     }
   }
 
-  return outEdges[0].target;
+  return targets.length > 0 ? targets : [outEdges[0].target];
 }
 
 export async function completeNode(
@@ -145,6 +163,9 @@ export async function completeNode(
     throw new Error(`节点 ${nodeId} 不是当前执行节点 (当前: ${ctx.currentNodeId})`);
   }
 
+  // 初始化并行队列（兼容旧执行实例）
+  if (!ctx.pendingParallelNodes) ctx.pendingParallelNodes = [];
+
   const record: NodeOutputRecord = {
     status: status === "success" ? "done" : status === "failure" ? "failed" : "pending",
     output,
@@ -154,44 +175,84 @@ export async function completeNode(
   ctx.nodeOutputs[nodeId] = record;
   ctx.updatedAt = new Date().toISOString();
 
+  const nodeLabel = workflow.nodes.find((n) => n.id === nodeId)?.label ?? nodeId;
   const msg: ContextMessage = {
     from: "agent",
     nodeId,
-    content: `节点 "${workflow.nodes.find((n) => n.id === nodeId)?.label}" 完成，状态: ${status}`,
+    content: `节点 "${nodeLabel}" 完成，状态: ${status}`,
     timestamp: new Date().toISOString(),
   };
   ctx.messages.push(msg);
 
-  if (status === "success" || status === "failure") {
-    if (status === "success") {
-      ctx.completedNodes.push(nodeId);
-    } else {
-      ctx.failedNodes.push(nodeId);
-    }
-
-    const nextNodeId = resolveNextNode(workflow, nodeId, ctx, status);
-    const nextNode = nextNodeId ? (workflow.nodes.find((n) => n.id === nextNodeId) ?? null) : null;
-
-    if (!nextNode || nextNode.type === "end") {
-      ctx.currentNodeId = nextNode?.id ?? null;
-      ctx.status = "completed";
-      await saveExecution(ctx);
-      return {
-        nextNode,
-        executionStatus: "completed",
-        message: "工作流执行完成！",
-      };
-    }
-
-    ctx.currentNodeId = nextNode.id;
-    await saveExecution(ctx);
-    return { nextNode, executionStatus: "running", message: `下一节点: ${nextNode.label}` };
-  } else {
+  if (status !== "success" && status !== "failure") {
     // retry：保持当前节点
     await saveExecution(ctx);
     const current = workflow.nodes.find((n) => n.id === nodeId) ?? null;
     return { nextNode: current, executionStatus: "running", message: "节点将重试" };
   }
+
+  if (status === "success") {
+    ctx.completedNodes.push(nodeId);
+  } else {
+    ctx.failedNodes.push(nodeId);
+  }
+
+  // 找出所有下游候选节点（fan-out 支持）
+  const nextNodeIds = resolveNextNodes(workflow, nodeId, ctx, status);
+
+  // fan-out：将多出边的额外目标加入并行队列
+  if (nextNodeIds.length > 1) {
+    for (const extra of nextNodeIds.slice(1)) {
+      if (!ctx.pendingParallelNodes.includes(extra)) {
+        ctx.pendingParallelNodes.push(extra);
+      }
+    }
+  }
+
+  // 确定下一个要执行的节点（支持 fan-in：等待所有前驱完成）
+  let nextNodeId: string | null = null;
+
+  if (nextNodeIds.length > 0) {
+    const primary = nextNodeIds[0];
+    if (isNodeReady(workflow, ctx, primary)) {
+      nextNodeId = primary;
+    }
+    // primary 未就绪（fan-in 等待中），尝试从并行队列取下一个就绪节点
+  }
+
+  if (!nextNodeId) {
+    const readyIdx = ctx.pendingParallelNodes.findIndex((id) => isNodeReady(workflow, ctx, id));
+    if (readyIdx >= 0) {
+      nextNodeId = ctx.pendingParallelNodes[readyIdx];
+      ctx.pendingParallelNodes.splice(readyIdx, 1);
+    }
+  }
+
+  const nextNode = nextNodeId ? (workflow.nodes.find((n) => n.id === nextNodeId) ?? null) : null;
+
+  if (!nextNode || nextNode.type === "end") {
+    ctx.currentNodeId = nextNode?.id ?? null;
+    ctx.status = "completed";
+    await saveExecution(ctx);
+    return {
+      nextNode,
+      executionStatus: "completed",
+      message: "工作流执行完成！",
+    };
+  }
+
+  ctx.currentNodeId = nextNode.id;
+  await saveExecution(ctx);
+
+  const pendingCount = ctx.pendingParallelNodes.length;
+  const pendingInfo = pendingCount > 0
+    ? `（并行队列中还有 ${pendingCount} 个节点待执行：${ctx.pendingParallelNodes.map((id) => workflow.nodes.find((n) => n.id === id)?.label ?? id).join("、")}）`
+    : "";
+  return {
+    nextNode,
+    executionStatus: "running",
+    message: `下一节点: ${nextNode.label}${pendingInfo}`,
+  };
 }
 
 export async function resetExecution(executionId: string): Promise<ExecutionContext> {
@@ -203,6 +264,7 @@ export async function resetExecution(executionId: string): Promise<ExecutionCont
   ctx.currentNodeId = startNode.id;
   ctx.completedNodes = [];
   ctx.failedNodes = [];
+  ctx.pendingParallelNodes = [];
   ctx.nodeOutputs = {};
   ctx.updatedAt = new Date().toISOString();
   ctx.messages = [
